@@ -9,8 +9,6 @@ TeX エンジン（XeTeX / pdfTeX）は WebAssembly としてブラウザ内で�
 
 > 画面の構成は Overleaf を参考にしていますが、Overleaf とは関係のない個人プロジェクトです。
 
-![スクリーンショット](docs/screenshot.png)
-
 ---
 
 ## 特長
