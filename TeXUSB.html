@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 通信はネット接続チェック先のみに制限（それ以外の外部通信はブラウザがブロック） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file: blob: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src blob:; style-src 'self' file: 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data: https://www.gstatic.com https://captive.apple.com https://www.msftconnecttest.com https://cloudflare.com; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>TeX USB</title>
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --line:#d9dce1; --ink:#1f2328; --muted:#6a717b;
+  --accent:#138a52; --accent-ink:#ffffff; --bad:#c62828; --warn:#b26a00; --top:#2b2f36; --top-ink:#e8eaed;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px/1.45 system-ui,-apple-system,"Segoe UI","Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;overflow:hidden}
+button,select,input{font:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:6px;padding:4px 10px}
+button:hover{background:#f0f2f4}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.primary:hover{filter:brightness(1.07)}
+.hidden{display:none!important}
+
+/* top bar */
+#top{height:44px;display:flex;align-items:center;gap:8px;padding:0 10px;background:var(--top);color:var(--top-ink)}
+#top .brand{font-weight:700;letter-spacing:.02em;margin-right:6px}
+#top select,#top button{background:#3a3f47;color:var(--top-ink);border-color:#4a5059}
+#top button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+#top .sep{flex:1}
+#top label{display:flex;align-items:center;gap:4px;color:#c5c9cf}
+#net{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:12px;background:#3a3f47;font-size:12px;white-space:nowrap}
+#net .dot{width:8px;height:8px;border-radius:50%;background:#999}
+#net.ok .dot{background:#3fb950} #net.busy .dot{background:#d29922} #net.off .dot{background:#f0883e}
+#net.off{background:#5a3a1e;color:#ffd8b5}
+#guardLbl{gap:5px}
+
+/* layout */
+#main{position:absolute;top:44px;bottom:24px;left:0;right:0;display:grid;grid-template-columns:var(--side,200px) 4px 1fr 5px var(--right,50%)}
+#side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
+#side .head{display:flex;gap:4px;padding:6px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#side .head button{padding:2px 7px;font-size:12px}
+#files{flex:1;overflow:auto;padding:4px 0}
+.f{padding:3px 8px 3px calc(8px + var(--d,0)*14px);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;gap:6px;align-items:center}
+.f:hover{background:#eef1f4}
+.f.cur{background:#dff3e8}
+.f .ic{width:14px;text-align:center;color:var(--muted);font-size:11px;flex:none}
+.f .main-badge{font-size:10px;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:0 3px}
+.f.dirty .nm::after{content:" ●";color:var(--warn)}
+#dropzone{margin:6px;border:1px dashed var(--line);border-radius:6px;padding:8px;color:var(--muted);font-size:11px;text-align:center}
+#dropzone.over{border-color:var(--accent);color:var(--accent);background:#effaf4}
+.gutter{background:var(--line);cursor:col-resize}
+.gutter:hover{background:#b7bcc4}
+#editorWrap{position:relative;min-width:0;background:#fff;display:flex;flex-direction:column}
+#editorTabs{height:30px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 10px;color:var(--muted);gap:8px;font-size:12px}
+#editor{flex:1;min-height:0}
+#editor .cm-editor{height:100%}
+#editor .cm-editor.cm-focused{outline:none}
+#editor .cm-scroller{font-family:"SF Mono",Menlo,Consolas,"BIZ UDGothic","Osaka-Mono","MS Gothic",monospace;font-size:14px;line-height:1.55}
+#editorEmpty{position:absolute;inset:30px 0 0 0;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+
+#right{display:flex;flex-direction:column;min-width:0;background:#e9ebee}
+#pdfbar{height:30px;display:flex;align-items:center;gap:6px;padding:0 8px;background:var(--panel);border-bottom:1px solid var(--line)}
+#pdfbar button{padding:1px 8px;font-size:12px}
+#pdfbar .tab{border:none;background:none;border-bottom:2px solid transparent;border-radius:0;padding:4px 8px}
+#pdfbar .tab.on{border-bottom-color:var(--accent);font-weight:600}
+#pdfbar .sp{flex:1}
+#badge{display:inline-block;min-width:16px;padding:0 4px;border-radius:8px;background:var(--bad);color:#fff;font-size:11px;text-align:center}
+#badge.zero{background:#9aa1a9}
+#pdfview{flex:1;overflow:auto;position:relative}
+#pages{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px}
+#pages canvas{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#pdfEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:20px}
+#logview{flex:1;overflow:auto;background:#fff}
+#issues{padding:6px}
+.issue{border-left:4px solid var(--bad);background:#fff5f5;margin:6px 0;padding:6px 8px;border-radius:4px;cursor:pointer}
+.issue.warn{border-color:var(--warn);background:#fff9ef}
+.issue .loc{font-size:11px;color:var(--muted)}
+.issue pre{margin:4px 0 0;white-space:pre-wrap;font-size:11px;color:#444}
+#rawlog{margin:0;padding:8px;font:11px/1.4 Menlo,Consolas,monospace;white-space:pre-wrap;border-top:1px solid var(--line)}
+#compiling{position:absolute;top:8px;right:12px;background:rgba(43,47,54,.88);color:#fff;padding:4px 10px;border-radius:12px;font-size:12px}
+
+#status{position:absolute;bottom:0;left:0;right:0;height:24px;display:flex;align-items:center;gap:16px;padding:0 10px;background:var(--panel);border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+#status .r{margin-left:auto}
+
+/* overlays */
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(244,245,247,.97);z-index:50}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px 30px;max-width:560px;width:calc(100% - 40px);box-shadow:0 6px 24px rgba(0,0,0,.08)}
+.card h1{font-size:18px;margin:0 0 10px}
+.card p{margin:6px 0;color:#3d434a}
+.card .small{font-size:12px;color:var(--muted)}
+.bar{height:8px;background:#e6e8eb;border-radius:4px;overflow:hidden;margin:14px 0 6px}
+.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+#lock{background:#2a0d0d;z-index:1000}
+#lock .card{border-color:#e57373}
+#lock h1{color:var(--bad)}
+code,kbd{font-family:Menlo,Consolas,monospace;font-size:12px;background:#f2f3f5;border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+
+<div id="top">
+  <span class="brand">TeX USB</span>
+  <select id="projSel" title="プロジェクト" disabled></select>
+  <button id="newProj" disabled>＋ プロジェクト</button>
+  <label>エンジン
+    <select id="engineSel" disabled>
+      <option value="xelatex">XeLaTeX（日本語）</option>
+      <option value="pdflatex">pdfLaTeX（英語のみ）</option>
+    </select>
+  </label>
+  <button id="compileBtn" class="primary" disabled title="Ctrl/⌘+S または Ctrl/⌘+Enter">▶ コンパイル</button>
+  <label title="保存のたびに自動でコンパイル"><input type="checkbox" id="autoChk"> 自動</label>
+  <span class="sep"></span>
+  <label id="guardLbl" title="インターネット接続チェック（ON: 接続を検出したら停止）"><input type="checkbox" id="guardChk" checked disabled> ネット監視</label>
+  <span id="net" title="インターネット接続の監視状態"><span class="dot"></span><span id="netTxt">確認中…</span></span>
+</div>
+
+<div id="main">
+  <div id="side">
+    <div class="head">
+      <button id="newFile" disabled title="新しいファイル">＋ファイル</button>
+      <button id="newDir" disabled title="新しいフォルダ">＋フォルダ</button>
+      <button id="importBtn" disabled title="画像などをプロジェクトに取り込む">取り込み</button>
+      <button id="setMain" disabled title="開いている .tex をメインファイルにする">メインに</button>
+      <input type="file" id="importInput" multiple class="hidden">
+    </div>
+    <div id="files"></div>
+    <div id="dropzone">ここにファイルをドロップしてプロジェクトへコピー</div>
+  </div>
+  <div class="gutter" id="g1"></div>
+  <div id="editorWrap">
+    <div id="editorTabs"><span id="curFile">（ファイル未選択）</span><span id="saveState"></span></div>
+    <div id="editor"></div>
+    <div id="editorEmpty">左のリストからファイルを開いてください</div>
+  </div>
+  <div class="gutter" id="g2"></div>
+  <div id="right">
+    <div id="pdfbar">
+      <button class="tab on" id="tabPdf">PDF</button>
+      <button class="tab" id="tabLog">ログ <span id="badge" class="zero">0</span></button>
+      <span class="sp"></span>
+      <span id="pageInfo"></span>
+      <button id="zoomOut" title="縮小">−</button>
+      <span id="zoomTxt">幅</span>
+      <button id="zoomIn" title="拡大">＋</button>
+      <button id="zoomFit" title="幅に合わせる">幅</button>
+      <button id="openPdf" title="PDF を別タブで開く（印刷用）">別タブ</button>
+    </div>
+    <div id="pdfview"><div id="pages"></div><div id="pdfEmpty">コンパイルすると PDF がここに表示されます</div><div id="compiling" class="hidden">コンパイル中…</div></div>
+    <div id="logview" class="hidden"><div id="issues"></div><pre id="rawlog"></pre></div>
+  </div>
+</div>
+
+<div id="status"><span id="stMsg">準備中</span><span id="stTime"></span><span class="r" id="stDir"></span></div>
+
+<!-- 起動・フォルダ選択 -->
+<div class="overlay" id="boot">
+  <div class="card">
+    <h1>TeX USB</h1>
+    <p id="bootMsg">インターネット接続を確認しています…</p>
+    <div class="bar"><i id="bootBar"></i></div>
+    <p class="small" id="bootSub"></p>
+    <div id="pickBox" class="hidden">
+      <p>この HTML が入っている <b>TeXUSB フォルダ</b>（USB メモリ上）を選んでください。<br>
+      プロジェクト・PDF・ログはすべてそのフォルダ内に保存されます。</p>
+      <p style="margin-top:14px"><button class="primary" id="pickBtn">TeXUSB フォルダを選択</button></p>
+      <p class="small" id="pickErr" style="color:var(--bad)"></p>
+    </div>
+  </div>
+</div>
+
+<!-- ネット接続検出時のロック -->
+<div class="overlay hidden" id="lock">
+  <div class="card">
+    <h1>インターネット接続を検出しました</h1>
+    <p>安全のため TeX USB を停止しました。編集中の内容は停止直前に USB へ保存しています。</p>
+    <p><b>Wi‑Fi・有線 LAN などを切断してから</b>、このページを再読み込みしてください。</p>
+    <p class="small" id="lockDetail"></p>
+    <p style="margin-top:14px"><button onclick="location.reload()">再読み込み</button>
+      <button id="lockOff" class="hidden" style="margin-left:8px">ネット監視を OFF にして再開</button></p>
+  </div>
+</div>
+
+<script src="engine/core.js"></script>
+<script src="engine/codemirror.js"></script>
+<script src="engine/pdf.min.js"></script>
+<script src="engine/pdf-worker.js"></script>
+<script src="engine/app.js"></script>
+</body>
+</html>
