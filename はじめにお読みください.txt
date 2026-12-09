@@ -1,0 +1,69 @@
+TeX USB — USB メモリだけで動くオフライン LaTeX エディタ
+======================================================
+
+■ 使い方
+1. この「TeXUSB」フォルダをまるごと USB メモリにコピーします。
+   （Windows と Mac の両方で使う場合は、USB を exFAT でフォーマットしてください）
+2. インターネット（Wi‑Fi・有線 LAN）を切断します。
+3. TeXUSB.html を Google Chrome または Microsoft Edge で開きます。
+   （ダブルクリックで別のブラウザが開く場合は、Chrome / Edge のウィンドウへドラッグ＆ドロップ）
+4. 「TeXUSB フォルダを選択」を押し、USB 内のこの TeXUSB フォルダを選んで「編集を許可」します。
+5. 左がエディタ、右が PDF です。Ctrl+S（Mac は ⌘+S）で保存＋コンパイルします。
+
+※ Safari・Firefox では動きません（USB に保存する機能がないため）。
+※ 初回の起動は TeX エンジンの読み込みに数秒〜数十秒かかります。メモリ 8GB 以上の PC を推奨。
+
+■ フォルダ構成（すべて USB 上）
+  TeXUSB/
+    TeXUSB.html          ← これを開く
+    engine/              ← TeX エンジンと TeX Live（触らないでください）
+    projects/            ← プロジェクト（1 フォルダ = 1 文書）
+      sample/
+        main.tex         ← 編集中のファイル（自動保存）
+        output/          ← コンパイル結果 main.pdf とログ main.log
+    styles/              ← 追加したい .sty / .cls / .bst / .bib / フォント を入れる場所
+    logs/network-guard.log ← 起動とネット検出の記録
+    settings.json
+
+■ 日本語
+  エンジンは「XeLaTeX（日本語）」を使います。文書クラスは次の形にしてください。
+    \documentclass[xelatex,ja=standard,jafont=ipaex,a4paper]{bxjsarticle}
+  フォントは IPAex明朝・IPAexゴシックを同梱しています。
+  pLaTeX / upLaTeX 用の jsarticle や LuaLaTeX 用の ltjsarticle はそのままでは使えません
+  （bxjsarticle に書き換えてください。エラー表示にも案内が出ます）。
+
+■ 入っている主なパッケージ
+  amsmath, amssymb, amsthm, mathtools, bm, physics, braket, siunitx, tcolorbox（most 可）,
+  TikZ / PGF, pgfplots, tikz-cd, circuitikz, quantikz, graphicx, hyperref, cleveref, booktabs,
+  enumitem, listings, xcolor, geometry, algorithm2e, algorithmicx, ascmac ほか
+  （TeX Live 2022 の latex-base / recommended / extra / science 相当）。BibTeX も使えます。
+
+■ スタイルファイルを後から追加する
+  styles フォルダに .sty などを入れて、もう一度コンパイルするだけです（サブフォルダ可）。
+  全プロジェクトで共通に使われます。1 つのプロジェクトだけで使う場合は、そのプロジェクトの
+  フォルダに直接置いても構いません。
+  入っていないパッケージは、別の PC で CTAN から入手して USB の styles フォルダへコピーしてください。
+
+■ インターネット接続の監視（セキュリティ）
+  ・起動時（フォルダ選択直後）に接続を確認し、つながっていればエディタを開きません。
+  ・使用中も 1〜2 分ごと（ランダム）と、ネットワーク接続イベント・画面復帰時に確認します。
+  ・接続を検出したら、編集内容を USB に保存したうえで画面とメモリ上の内容を消去し、
+    アプリを停止します。ネットを切断してから再読み込みしてください。
+  ・確認は外部の 4 か所（Google / Apple / Microsoft / Cloudflare の接続確認用 URL）に
+    Cookie なしで短い要求を送り、どれか 1 つでも応答があれば「接続あり」とします。
+    ネット接続中は、この確認要求そのものが外へ出ることになります（送る内容は空です）。
+  ・この HTML はブラウザの機能で通信先を上の確認先だけに制限しており、アプリが文書の内容を外部へ送ることはありません。
+  ・限界: ブラウザ内のアプリなので、PC 全体の通信を止めるものではありません。
+    また「USB を挿した瞬間」に自動で起動することはできず、HTML を開いたときに確認が始まります。
+    社内 LAN だけにつながっていてインターネットに出られない状態は「未接続」と判定されます。
+  ・ON / OFF: 画面右上の「ネット監視」チェックで切り替えます（OFF にするときは確認が出ます）。
+    設定は USB の settings.json に保存され、次回の起動にも引き継がれます。
+    ON / OFF の操作は logs/network-guard.log に記録されます。
+    ON のままネットにつながって停止した場合は、ロック画面の「ネット監視を OFF にして再開」でも OFF にできます。
+  ・起動時のチェックは、TeXUSB フォルダを選んだ直後（文書を開く前）に行います。
+  ・確認間隔を変えたい場合は engine/app.js 冒頭の CFG（checkMinMs / checkMaxMs）を編集してください。
+
+■ ブラウザに残るもの
+  文書・PDF は USB にだけ保存され、ブラウザの保存領域は使いません。ただし閲覧履歴と
+  「フォルダへのアクセス許可」の記録はブラウザ側に残ります。気になる場合は Chrome のゲストモード
+  や InPrivate ウィンドウで開いてください。
