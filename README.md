@@ -1,4 +1,4 @@
-# TeX USB
+# TeX USB (Offline Only)
 
 **USB メモリだけで動く、オフライン専用の LaTeX エディタ**
 
